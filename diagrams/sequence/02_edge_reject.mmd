@@ -1,0 +1,17 @@
+sequenceDiagram
+    autonumber
+    participant DP as Диспетчер постановки
+    participant BUF as Тикет-лента<br/>(емкость 3)
+    participant ST as Статистика
+
+    Note over BUF: Состояние: [№4, №5, №6] - лента полна,<br/>все повара заняты
+    DP->>BUF: isFull()
+    BUF-->>DP: true
+    Note over DP,BUF: Д1ОО4 - вытесняется заказ, поставленный последним<br/>(в ленте это последняя позиция)
+    DP->>BUF: removeLast()
+    BUF-->>DP: заказ №6
+    DP->>ST: onReject(№6)
+    Note over ST: отказов: n -> n + 1
+    DP->>BUF: put(№7)
+    BUF-->>DP: позиция 3
+    Note over BUF: Состояние: [№4, №5, №7]

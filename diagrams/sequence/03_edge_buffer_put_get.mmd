@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    participant DP as Диспетчер постановки
+    participant BUF as Тикет-лента<br/>(емкость 3)
+    participant DV as Диспетчер выбора
+
+    Note over BUF: Состояние: []
+    DP->>BUF: put(№1)
+    Note over DP,BUF: Д1ОЗ2 - первое свободное место от начала
+    BUF-->>DP: позиция 1
+    DP->>BUF: put(№2)
+    BUF-->>DP: позиция 2
+    Note over BUF: Состояние: [№1, №2]
+    DV->>BUF: pollFirst()
+    Note over DV,BUF: Д2Б1 - FIFO, берём самый ранний заказ
+    BUF-->>DV: заказ №1
+    Note over BUF: Сдвиг влево (Д1ОЗ2): [№2]
+    DP->>BUF: put(№3)
+    BUF-->>DP: позиция 2
+    Note over BUF: Состояние: [№2, №3]

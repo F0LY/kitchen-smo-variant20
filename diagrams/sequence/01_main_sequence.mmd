@@ -1,0 +1,54 @@
+sequenceDiagram
+    autonumber
+    participant SRC as Источник<br/>И1 И2 И3
+    participant DP as Диспетчер постановки<br/>(кассир)
+    participant BUF as Тикет-лента<br/>(буфер)
+    participant DV as Диспетчер выбора<br/>(экспедитор)
+    participant CK as Повара<br/>1..N
+    participant ST as Статистика
+
+    Note over SRC: ИЗ2 - интервал между заказами<br/>равномерный U(a, b)
+    SRC->>SRC: таймер ИЗ2 сработал, создать заказ
+    SRC->>DP: accept(заказ)
+    DP->>ST: onArrival(заказ)
+    DP->>BUF: isFull()
+    BUF-->>DP: полна или нет
+
+    alt лента не заполнена
+        Note over DP,BUF: Д1ОЗ2 - первое свободное место от начала,<br/>порядок поступления
+        DP->>BUF: put(заказ)
+        BUF-->>DP: позиция в ленте
+        DP->>DV: событие: заказ поставлен
+        DV->>CK: есть свободный повар?
+        CK-->>DV: да или нет
+        alt HappyFlow - лента была пуста, повар свободен
+            Note over DV,CK: выбор и постановка на повара - блок ниже
+        else все повара заняты
+            Note over DV: ждём события повар освободился
+        end
+    else лента заполнена, все повара заняты
+        Note over DP,BUF: Д1ОО4 - вытесняется заказ,<br/>поставленный в ленту последним
+        DP->>BUF: removeLast()
+        BUF-->>DP: вытесненный заказ
+        DP->>ST: onReject(вытесненный заказ)
+        DP->>BUF: put(новый заказ)
+        BUF-->>DP: позиция в ленте
+    end
+
+    Note over CK,DV: Триггеры выбора:<br/>1. заказ поставлен при свободном поваре<br/>2. повар закончил заказ
+    opt триггер 2 - повар закончил заказ
+        CK->>DV: событие: повар освободился
+        CK->>ST: onServiceEnd(заказ)
+    end
+    loop пока лента не пуста и есть свободный повар
+        DV->>BUF: pollFirst()
+        Note over DV,BUF: Д2Б1 - FIFO, берём самый ранний заказ,<br/>остальные сдвигаются к началу
+        BUF-->>DV: заказ
+        DV->>CK: findFreeCook(указатель)
+        Note over DV,CK: Д2П2 - перебор по кольцу с указателя,<br/>после выбора указатель = k + 1
+        CK-->>DV: повар k
+        DV->>CK: start(заказ)
+        CK-->>DV: время окончания обслуживания
+        CK->>ST: onServiceStart(заказ)
+        Note over CK: ПЗ1 - время приготовления<br/>экспоненциальное Exp(mu)
+    end

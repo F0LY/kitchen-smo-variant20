@@ -1,0 +1,119 @@
+classDiagram
+    direction LR
+
+    class SimulationEngine {
+        -double now
+        -EventCalendar calendar
+        -List~Source~ sources
+        -OrderIntakeDispatcher intake
+        -ExpeditorDispatcher expeditor
+        -StatsCollector stats
+        +step()
+        +runAuto()
+        -onOrderGenerated(Source s)
+        -onCookFinished(Cook c)
+    }
+    class EventCalendar {
+        -PriorityQueue~Event~ events
+        +schedule(Event e)
+        +pollNext() Event
+        +isEmpty() bool
+    }
+    class Event {
+        -EventType type
+        -double time
+        -Object payload
+        +getType() EventType
+        +getTime() double
+    }
+    class Source {
+        -int sourceId
+        -double a
+        -double b
+        -Random rng
+        +nextInterval() double
+        +generate(double now) Order
+    }
+    class Order {
+        -int id
+        -int sourceId
+        -string items
+        -double createdAt
+        -double serviceStart
+        -double serviceEnd
+        +markServiceStart(double t)
+        +markServiceEnd(double t)
+        +waitTime() double
+        +serviceTime() double
+        +systemTime() double
+    }
+    class OrderIntakeDispatcher {
+        -TicketBuffer buffer
+        -StatsCollector stats
+        +accept(Order o, double now) Order
+    }
+    class TicketBuffer {
+        -int capacity
+        -List~Order~ slots
+        +isFull() bool
+        +isEmpty() bool
+        +size() int
+        +put(Order o) int
+        +removeLast() Order
+        +pollFirst() Order
+        +snapshot() List~Order~
+    }
+    class ExpeditorDispatcher {
+        -TicketBuffer buffer
+        -List~Cook~ cooks
+        -int ringPointer
+        -StatsCollector stats
+        +dispatch(double now) List~Cook~
+        -findFreeCook() Cook
+    }
+    class Cook {
+        -int id
+        -double mu
+        -Order current
+        -double busyTime
+        -Random rng
+        +isFree() bool
+        +start(Order o, double now) double
+        +finish(double now) Order
+        +nextServiceTime() double
+    }
+    class StatsCollector {
+        -int generated
+        -int rejected
+        -int served
+        -double sumWait
+        -double sumService
+        +onArrival(Order o)
+        +onReject(Order o)
+        +onServiceStart(Order o, Cook c)
+        +onServiceEnd(Order o, Cook c)
+        +buildReport() ReportTable
+    }
+    class StepView {
+        +render(SimulationEngine state)
+    }
+    class ReportView {
+        +show(ReportTable t)
+    }
+
+    SimulationEngine --> EventCalendar : calendar
+    SimulationEngine --> "1..3" Source : sources
+    SimulationEngine --> OrderIntakeDispatcher : intake
+    SimulationEngine --> ExpeditorDispatcher : expeditor
+    SimulationEngine --> StatsCollector : stats
+    SimulationEngine ..> StepView : ОД2
+    SimulationEngine ..> ReportView : ОР1
+    EventCalendar o-- Event
+    Source ..> Order : создаёт
+    OrderIntakeDispatcher --> TicketBuffer : buffer
+    OrderIntakeDispatcher --> StatsCollector : stats
+    ExpeditorDispatcher --> TicketBuffer : buffer
+    ExpeditorDispatcher --> "1..N" Cook : cooks
+    ExpeditorDispatcher --> StatsCollector : stats
+    TicketBuffer o-- Order : slots
+    Cook --> Order : current
