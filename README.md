@@ -45,11 +45,3 @@
 | `docs/` | бизнес-домен и маппинг |
 
 Исходники диаграмм: `.mmd` (Mermaid) и `make_flowchart.py`.
-
-## Перерисовать
-
-```
-npm i -g @mermaid-js/mermaid-cli
-mmdc -i diagrams/sequence/01_main_sequence.mmd -o diagrams/sequence/01_main_sequence.png -s 2 -b white
-python diagrams/flowchart/make_flowchart.py
-```
